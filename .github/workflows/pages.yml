@@ -1,0 +1,45 @@
+name: Deploy portfolio to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: portfolio-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify and stage public files
+        run: |
+          mkdir _site
+          for file in index.html style.css motion.css interactions.css touch.css \
+            app.js results.js terrain.js interactions.js touch.js \
+            01_executive_overview.png 02_product_geography.png \
+            03_customer_analytics.png 04_returns_logistics.png Kartik-Singhal-Resume.pdf
+          do
+            test -s "$file" || { echo "Missing or empty file $file"; exit 1; }
+            cp "$file" _site/
+          done
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - name: Publish portfolio
+        id: deployment
+        uses: actions/deploy-pages@v4
